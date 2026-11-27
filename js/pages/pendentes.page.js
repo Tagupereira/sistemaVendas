@@ -1,4 +1,5 @@
 import { go } from "../routes/routes.js";
+import { API_URL } from "../api/api.js";
 import { toast } from "../components/toast.component.js";
 import { indicator } from "../services/indicator.service.js";
 import { vendasAPI } from "../api/vendas.api.js";
