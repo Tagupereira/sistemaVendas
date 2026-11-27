@@ -6,6 +6,7 @@ import { showLoading, hideLoading } from '../components/loading.component.js';
 import { auth } from '../guards/auth.guard.js';
 import { menu } from "../components/menu.component.js";
 import { mascaraMoeda, valorDoInput } from "../utils/helpers.js";
+import { confirmar } from "../components/confirm.component.js";
 
 const thema = JSON.parse(localStorage.getItem("tema"));
 document.getElementById("temaTopo").setAttribute("fill", thema.hex);
@@ -41,38 +42,6 @@ function resumoPagamentos(venda) {
     return { pago, falta };
 
 }
-
-// function htmlPedidoPendente(v, cliente) {
-
-//     const { pago, falta } = resumoPagamentos(v);
-
-//     return `
-//         <div class="border-t pt-2 mt-2">
-
-//             <div class="flex justify-between">
-//                 <strong>Pedido: ${v.pedido}</strong>
-//                 <span>${new Date(v.data).toLocaleString('pt-BR')}</span>
-//             </div>
-
-//             <div class="flex justify-between items-center mt-3">
-
-//                 <div class="w-[50%] text-sm">
-//                     <div class="text-slate-600">Total ${moeda(v.total)}</div>
-//                     ${pago > 0 ? `<div class="text-green-700">Já pago ${moeda(pago)}</div>` : ''}
-//                     <div class="font-bold text-red-600">Falta ${moeda(falta)}</div>
-//                 </div>
-
-//                 <button data-cliente="${esc(cliente)}" data-id="${v.id}"
-//                     class="w-[50%] btnReceber bg-green-500 text-white rounded-xl px-4 py-2">
-//                     Receber
-//                 </button>
-
-//             </div>
-
-//         </div>
-//     `;
-
-// }
 
 function htmlPedidoPendente(v, cliente) {
 
@@ -207,6 +176,15 @@ function renderPendencias() {
                 Pendente: R$ ${total.toFixed(2)}
             </div>
             
+                        <button class="btnEnviarLink w-full h-11 rounded-xl bg-green-700 text-white font-bold flex items-center justify-center gap-2 mb-2" data-cliente="${esc(cliente)}">
+                <span class="material-symbols-outlined">send</span>Enviar conta por WhatsApp
+            </button>
+
+            ${usuario && usuario.tipo === 'administrador' ? `
+            <button class="btnRevogarLink block mx-auto text-sm text-red-700 underline h-9 mb-2" data-cliente="${esc(cliente)}">
+                Revogar links deste cliente
+            </button>` : ''}
+
             ${vendas.map(v => htmlPedidoPendente(v, cliente)).join('')}
 
         </div>`;
@@ -534,6 +512,130 @@ container.addEventListener('click', (e) => {
     sessionStorage.setItem('voltarPara', 'pendentes');
 
     go('vendas');
+
+});
+
+// texto da mensagem enviada ao cliente (pode ser editado)
+const mensagemConta = (cliente, empresa, link) =>
+    `Olá, ${cliente}! Aqui está o link da sua conta na ${empresa || 'nossa loja'}, com os pedidos em aberto: ${link}`;
+
+async function enviarContaPorWhatsApp(cliente, botao) {
+
+    if (cliente === 'Sem nome') {
+
+        toast('Essa pendência está sem nome. Abra o pedido e use "Editar nome do cliente" antes.', 'warning');
+
+        return;
+
+    }
+
+    const empresa = JSON.parse(localStorage.getItem('empresa')) || {};
+
+    const textoOriginal = botao.innerHTML;
+
+    botao.disabled = true;
+    botao.textContent = 'Gerando link...';
+
+    try {
+
+        const resposta = await fetch(
+            `${API_URL}?action=gerarLinkPortal&cliente=${encodeURIComponent(cliente)}&empresa=${encodeURIComponent(empresa.nome || '')}`
+        );
+
+        const dados = await resposta.json();
+
+        if (!dados.success) {
+            throw new Error(dados.message || 'Não foi possível gerar o link');
+        }
+
+        const texto = mensagemConta(cliente, empresa.nome, dados.link);
+
+        const janela = window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+
+        // se o navegador bloquear a abertura, copia a mensagem para colar no WhatsApp
+        if (!janela) {
+
+            await navigator.clipboard.writeText(texto);
+
+            toast('Mensagem copiada. Cole no WhatsApp.', 'info');
+
+        }
+
+    } catch (erro) {
+
+        console.error(erro);
+
+        toast('Erro ao gerar o link: ' + (erro.message || erro), 'error');
+
+    } finally {
+
+        botao.disabled = false;
+        botao.innerHTML = textoOriginal;
+
+    }
+
+}
+
+async function revogarLinksDoCliente(cliente) {
+
+    const confirmou = await confirmar({
+        titulo: 'Revogar links?',
+        mensagem: cliente,
+        detalhe: 'Os links já enviados deixam de funcionar. Você pode gerar um novo quando quiser.',
+        textoConfirmar: 'Revogar',
+        perigo: true
+    });
+
+    if (!confirmou) {
+        return;
+    }
+
+    try {
+
+        const resposta = await fetch(
+            `${API_URL}?action=revogarLinksPortal&cliente=${encodeURIComponent(cliente)}`
+        );
+
+        const dados = await resposta.json();
+
+        if (!dados.success) {
+            throw new Error(dados.message || 'Falha ao revogar');
+        }
+
+        toast(
+            dados.revogados > 0 ? `${dados.revogados} link(s) revogado(s)` : 'Esse cliente não tinha links ativos',
+            dados.revogados > 0 ? 'success' : 'info'
+        );
+
+    } catch (erro) {
+
+        console.error(erro);
+
+        toast('Erro ao revogar: ' + (erro.message || erro), 'error');
+
+    }
+
+}
+
+container.addEventListener('click', async (e) => {
+
+    const enviar = e.target.closest('.btnEnviarLink');
+
+    if (enviar) {
+
+        await enviarContaPorWhatsApp(enviar.dataset.cliente, enviar);
+
+        return;
+
+    }
+
+    const revogar = e.target.closest('.btnRevogarLink');
+
+    if (revogar) {
+
+        await revogarLinksDoCliente(revogar.dataset.cliente);
+
+    }
 
 });
 
