@@ -177,8 +177,8 @@ function renderPendencias() {
                 Pendente: R$ ${total.toFixed(2)}
             </div>
             
-                        <button class="btnEnviarLink w-full h-11 rounded-xl bg-green-700 text-white font-bold flex items-center justify-center gap-2 mb-2" data-cliente="${esc(cliente)}">
-                <span class="material-symbols-outlined">send</span>Enviar conta por WhatsApp
+                <button class="btnEnviarLink w-full h-11 rounded-xl bg-green-500 text-white font-bold flex items-center justify-center gap-2 mb-2" data-cliente="${esc(cliente)}">
+                <span class="material-symbols-outlined">send</span>Enviar por WhatsApp
             </button>
 
             ${usuario && usuario.tipo === 'administrador' ? `
