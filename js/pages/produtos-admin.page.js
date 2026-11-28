@@ -8,6 +8,7 @@ import { showLoading, hideLoading } from '../components/loading.component.js';
 import { menu } from "../components/menu.component.js";
 import { mascaraMoeda, valorDoInput } from "../utils/helpers.js";
 import { confirmar } from "../components/confirm.component.js";
+import { categoriaAPI } from '../api/categorias.api.js';
 
 const thema = JSON.parse(localStorage.getItem("tema"));
 document.getElementById("temaTopo").setAttribute("fill", thema.hex);
@@ -23,15 +24,53 @@ let produtos = [];
 
 let produtoAtual = null;
 
+let categorias = [];
+
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function preencherCategorias() {
+
+  const select = document.getElementById('categoriaProduto');
+
+  select.innerHTML = '<option value="">Sem categoria</option>' +
+    categorias.map(c => `<option value="${esc(c.id)}">${esc(c.categorias)}</option>`).join('');
+
+}
+
+function nomeCategoria(id) {
+
+  const c = categorias.find(c => String(c.id) === String(id));
+
+  return c ? c.categorias : '';
+
+}
+
+// async function carregar() {
+
+//   const response = await ProdutoAPI.listar();
+
+//   produtos = response.produtos;
+
+//   render(produtos);
+
+// }
 async function carregar() {
 
-  const response = await ProdutoAPI.listar();
+  const [response, respostaCategorias] = await Promise.all([
+    ProdutoAPI.listar(),
+    categoriaAPI.listarCategorias()
+  ]);
 
   produtos = response.produtos;
+
+  categorias = (respostaCategorias && respostaCategorias.lista) || [];
+
+  preencherCategorias();
 
   render(produtos);
 
 }
+
 
 function render(produtos) {
   
@@ -53,6 +92,7 @@ function render(produtos) {
         <div class="flex justify-between">
           <div class="flex flex-col">
             <b>${p.nome.toUpperCase()}</b>
+            ${nomeCategoria(p.id_categoria) ? `<span class="text-xs text-slate-500">${esc(nomeCategoria(p.id_categoria))}</span>` : ''}
             
           </div>
 
@@ -210,6 +250,8 @@ function abrir() {
   preco.value = Number(produtoAtual.preco).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
   tipoVenda.value = produtoAtual.tipo_de_venda;
+  
+  document.getElementById('categoriaProduto').value = produtoAtual.id_categoria || '';
 
 }
 
@@ -225,7 +267,8 @@ salvar.onclick = async () => {
 
   const novo = {
 
-    id: produtoAtual?.id ?? Math.max(...produtos.map(p => Number(p.id))) + 1,
+    //id: produtoAtual?.id ?? Math.max(...produtos.map(p => Number(p.id))) + 1,
+    id: produtoAtual?.id ?? '',
     
     nome: nome.value,
 
@@ -235,6 +278,8 @@ salvar.onclick = async () => {
     preco: valorDoInput(preco),
 
     tipo_de_venda: tipoVenda.value,
+    
+    id_categoria: document.getElementById('categoriaProduto').value,
 
     status: produtoAtual?.status || 'ativo'
 
@@ -312,6 +357,8 @@ function limparEdit(){
   document.getElementById('preco').value='';
 
   document.getElementById('tipoVenda').value='unidade';
+
+  document.getElementById('categoriaProduto').value = '';
 
 }
 

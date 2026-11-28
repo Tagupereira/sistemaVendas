@@ -6,6 +6,7 @@ import { paymentAPI } from '../api/payments.api.js';
 import { auth } from '../guards/auth.guard.js';
 import { toast } from '../components/toast.component.js';
 import { menu } from "../components/menu.component.js";
+import { categoriaAPI } from '../api/categorias.api.js';
 
 const thema = JSON.parse(localStorage.getItem("tema"));
 document.getElementById("temaTopo").setAttribute("fill", thema.hex);
@@ -21,6 +22,14 @@ document.getElementById('tituloPage').classList.add(`${thema.text}`)
 // })
 
 let produtos = [];
+
+const SEM_CATEGORIA = '__sem__';
+
+let categorias = [];
+
+let categoriaAtiva = sessionStorage.getItem('categoriaAtiva') || null;
+
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const user = JSON.parse(localStorage.getItem('usuario'));
 
@@ -43,7 +52,8 @@ async function carregarProdutos() {
 
   produtos = response.produtos.filter(p=> String(p.status).toLowerCase() === 'ativo');
     
-  renderizarProdutos(produtos)
+  //renderizarProdutos(produtos)
+  await prepararCategorias();
 }
 
 function renderizarProdutos(produtos) {
@@ -166,25 +176,159 @@ function normalizar(texto) {
   .replace(/[\u0300-\u036f]/g, '');
 }
 
-document.getElementById('pesquisa').addEventListener('input', (e) => {
+// document.getElementById('pesquisa').addEventListener('input', (e) => {
   
-  const termo = normalizar(e.target.value);;
+//   const termo = normalizar(e.target.value);;
   
-  const filtrados = produtos.filter(produto => {
+//   const filtrados = produtos.filter(produto => {
     
-    return (
+//     return (
+//       normalizar(produto.nome).includes(termo) ||
+//       normalizar(produto.descricao).includes(termo) ||
+//       String(produto.id).includes(termo) ||
+//       String(produto.id_categoria).includes(termo) ||
+//       normalizar(produto.tipo_de_venda).includes(termo)
+//     );
+    
+//   });
+  
+//   renderizarProdutos(filtrados);
+  
+// });
+
+
+document.getElementById('pesquisa').addEventListener('input', aplicarFiltros);
+
+document.getElementById('filtroCategorias').addEventListener('click', (e) => {
+
+  const botao = e.target.closest('.chip-categoria');
+
+  if (!botao) {
+    return;
+  }
+
+  categoriaAtiva = botao.dataset.categoria || null;
+
+  if (categoriaAtiva) {
+    sessionStorage.setItem('categoriaAtiva', categoriaAtiva);
+  } else {
+    sessionStorage.removeItem('categoriaAtiva');
+  }
+
+  renderizarCategorias();
+
+  aplicarFiltros();
+
+});
+
+async function prepararCategorias() {
+
+  try {
+
+    const resposta = await categoriaAPI.listarCategorias();
+
+    categorias = (resposta && resposta.lista) || [];
+
+  } catch (e) {
+
+    console.error(e);
+
+    categorias = [];
+
+  }
+
+  renderizarCategorias();
+
+  aplicarFiltros();
+
+}
+
+function renderizarCategorias() {
+
+  const barra = document.getElementById('filtroCategorias');
+
+  const idsCategorias = categorias.map(c => String(c.id));
+
+  // só entram categorias que têm produto ativo
+  const usadas = categorias.filter(c =>
+    produtos.some(p => String(p.id_categoria) === String(c.id))
+  );
+
+  const haSemCategoria = produtos.some(p => !idsCategorias.includes(String(p.id_categoria)));
+
+  // nenhuma categoria em uso: a barra não aparece
+  if (usadas.length === 0) {
+
+    categoriaAtiva = null;
+
+    barra.classList.add('hidden');
+
+    return;
+
+  }
+
+  const botoes = [
+    { id: null, nome: 'Todos' },
+    ...usadas.map(c => ({ id: String(c.id), nome: c.categorias }))
+  ];
+
+  if (haSemCategoria) {
+    botoes.push({ id: SEM_CATEGORIA, nome: 'Sem categoria' });
+  }
+
+  if (categoriaAtiva && !botoes.some(b => b.id === categoriaAtiva)) {
+    categoriaAtiva = null;
+  }
+
+  barra.classList.remove('hidden');
+
+  barra.innerHTML = botoes.map(b => {
+
+    const ativo = categoriaAtiva === b.id;
+
+    const estilo = ativo
+      ? `${thema.tailwind} ${thema.text} border-transparent`
+      : 'bg-white text-slate-900 border-slate-300';
+
+    return `
+      <button class="chip-categoria shrink-0 h-10 px-4 rounded-full text-sm font-bold border ${estilo}"
+              data-categoria="${esc(b.id ?? '')}">
+        ${esc(b.nome)}
+      </button>
+    `;
+
+  }).join('');
+
+}
+
+function aplicarFiltros() {
+
+  const termo = normalizar(document.getElementById('pesquisa').value);
+
+  const idsCategorias = categorias.map(c => String(c.id));
+
+  const filtrados = produtos.filter(produto => {
+
+    const categoriaDoProduto = idsCategorias.includes(String(produto.id_categoria))
+      ? String(produto.id_categoria)
+      : SEM_CATEGORIA;
+
+    const naCategoria = !categoriaAtiva || categoriaAtiva === categoriaDoProduto;
+
+    const naBusca = !termo || (
       normalizar(produto.nome).includes(termo) ||
       normalizar(produto.descricao).includes(termo) ||
       String(produto.id).includes(termo) ||
-      String(produto.id_categoria).includes(termo) ||
       normalizar(produto.tipo_de_venda).includes(termo)
     );
-    
+
+    return naCategoria && naBusca;
+
   });
-  
+
   renderizarProdutos(filtrados);
-  
-});
+
+}
 
 async function listarPagamentos(){
   const tipos = {}
