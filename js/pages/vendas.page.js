@@ -8,6 +8,7 @@ import { excluir } from "../services/crud.service.js";
 import { menu } from "../components/menu.component.js";
 import { showLoading, hideLoading } from '../components/loading.component.js';
 
+
 const empresa = JSON.parse(localStorage.getItem("empresa"));
 const nomecupom = document.getElementById("nomeCupom").innerText = empresa.nome;
 
@@ -25,21 +26,57 @@ const container = document.getElementById('listaVendas');
 
 container.innerHTML = '<div class="w-[100%] h-[100px] flex text-center justify-center items-center text-slate-500">Carregando Vendas...</div>';
 
+// async function carregarVendas(){
+
+//     const response = await vendasAPI.listar();
+
+//     if(!response.success){
+
+//         container.innerHTML = '<div class="w-[100%] h-[100px] flex text-center justify-center items-center text-slate-500 ">Erro ao carregar...</div>';
+//         return
+//     }
+//     if (response.vendas.length === 0){
+//         container.innerHTML = '<div class="w-[100%] h-[100px] flex text-center justify-center items-center text-slate-500 ">Nenhuma venda encontrada</div>';
+//         return
+//     }
+
+//     vendasCarregadas = response.vendas;
+//     vendasCarregadas.sort(
+//         (a,b) => new Date(b.data) - new Date(a.data)
+//     );
+
+//     vendasCarregadas.forEach(prepararVenda);
+
+//     renderizarVendas(vendasCarregadas);
+
+// }
 async function carregarVendas(){
 
     const response = await vendasAPI.listar();
 
     if(!response.success){
-
-        container.innerHTML = '<div class="w-[100%] h-[100px] flex text-center justify-center items-center text-slate-500 ">Erro ao carregar...</div>';
-        return
+        container.innerHTML = '<div class="w-[100%] h-[100px] flex text-center justify-center items-center text-slate-500">Erro ao carregar...</div>';
+        return;
     }
+
     if (response.vendas.length === 0){
-        container.innerHTML = '<div class="w-[100%] h-[100px] flex text-center justify-center items-center text-slate-500 ">Nenhuma venda encontrada</div>';
-        return
+        container.innerHTML = '<div class="w-[100%] h-[100px] flex text-center justify-center items-center text-slate-500">Nenhuma venda encontrada</div>';
+        return;
     }
 
     vendasCarregadas = response.vendas;
+
+    // Se não for Admin, mostrar somente vendas de hoje
+    if (usuario.tipo !== "Admin") {
+
+        const hoje = new Date().toLocaleDateString('pt-BR');
+
+        vendasCarregadas = vendasCarregadas.filter(venda => {
+            return new Date(venda.data).toLocaleDateString('pt-BR') === hoje;
+        });
+
+    }
+
     vendasCarregadas.sort(
         (a,b) => new Date(b.data) - new Date(a.data)
     );
@@ -893,6 +930,7 @@ function abrirMenu() {
 }
 
 async function init(){
+    
     auth();
     indicator();
     await carregarVendas();
