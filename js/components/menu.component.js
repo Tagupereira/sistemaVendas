@@ -81,32 +81,32 @@ export const menu = {
         const divMenu = document.getElementById("menu");
         
         const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
-        const isAdmin = usuario.tipo === 'Admin';
+        //const isAdmin = usuario.tipo === 'Admin';
 
-        // const botoes = pages.map(item => `
-        //     <div id="${item.idPage}" data-page="${item.dataPage}" class="p-3 flex items-center cursor-pointer">
-        //         <span class="material-symbols-outlined ${item.color}">
-        //             ${item.icon}
-        //         </span>
+        const botoes = pages.map(item => `
+            <div id="${item.idPage}" data-page="${item.dataPage}" class="p-3 flex items-center cursor-pointer">
+                <span class="material-symbols-outlined ${item.color}">
+                    ${item.icon}
+                </span>
 
-        //         <span class="ml-2 text-2xl">
-        //             ${item.page}
-        //         </span>
-        //     </div>
-        // `).join("");
-        const botoes = pages
-            .filter(item => isAdmin || !paginasAdmin.includes(item.dataPage))
-            .map(item => `
-                <div id="${item.idPage}" data-page="${item.dataPage}" class="p-3 flex items-center cursor-pointer">
-                    <span class="material-symbols-outlined ${item.color}">
-                        ${item.icon}
-                    </span>
+                <span class="ml-2 text-2xl">
+                    ${item.page}
+                </span>
+            </div>
+        `).join("");
+        // const botoes = pages
+        //     .filter(item => isAdmin || !paginasAdmin.includes(item.dataPage))
+        //     .map(item => `
+        //         <div id="${item.idPage}" data-page="${item.dataPage}" class="p-3 flex items-center cursor-pointer">
+        //             <span class="material-symbols-outlined ${item.color}">
+        //                 ${item.icon}
+        //             </span>
 
-                    <span class="ml-2 text-2xl">
-                        ${item.page}
-                    </span>
-                </div>
-            `).join("");
+        //             <span class="ml-2 text-2xl">
+        //                 ${item.page}
+        //             </span>
+        //         </div>
+        //     `).join("");
 
         divMenu.innerHTML = `
             <div id="menuOverlay"></div>
