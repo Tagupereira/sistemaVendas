@@ -41,6 +41,18 @@ async function carregarVendas(){
     }
 
     vendasCarregadas = response.vendas;
+
+    // Se não for Admin, mostrar somente vendas de hoje
+    if (usuario.tipo !== "admin") {
+
+        const hoje = new Date().toLocaleDateString('pt-BR');
+
+        vendasCarregadas = vendasCarregadas.filter(venda => {
+            return new Date(venda.data).toLocaleDateString('pt-BR') === hoje;
+        });
+
+    }
+
     vendasCarregadas.sort(
         (a,b) => new Date(b.data) - new Date(a.data)
     );
