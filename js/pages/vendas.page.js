@@ -43,7 +43,7 @@ async function carregarVendas(){
     vendasCarregadas = response.vendas;
 
     // Se não for Admin, mostrar somente vendas de hoje
-    if (usuario.tipo !== "admin") {
+    if (usuario.tipo !== "administrador") {
 
         const hoje = new Date().toLocaleDateString('pt-BR');
 
@@ -62,42 +62,6 @@ async function carregarVendas(){
     renderizarVendas(vendasCarregadas);
 
 }
-// async function carregarVendas(){
-
-//     const response = await vendasAPI.listar();
-
-//     if(!response.success){
-//         container.innerHTML = '<div class="w-[100%] h-[100px] flex text-center justify-center items-center text-slate-500">Erro ao carregar...</div>';
-//         return;
-//     }
-
-//     if (response.vendas.length === 0){
-//         container.innerHTML = '<div class="w-[100%] h-[100px] flex text-center justify-center items-center text-slate-500">Nenhuma venda encontrada</div>';
-//         return;
-//     }
-
-//     vendasCarregadas = response.vendas;
-
-//     // Se não for Admin, mostrar somente vendas de hoje
-//     if (usuario.tipo !== "admin") {
-
-//         const hoje = new Date().toLocaleDateString('pt-BR');
-
-//         vendasCarregadas = vendasCarregadas.filter(venda => {
-//             return new Date(venda.data).toLocaleDateString('pt-BR') === hoje;
-//         });
-
-//     }
-
-//     vendasCarregadas.sort(
-//         (a,b) => new Date(b.data) - new Date(a.data)
-//     );
-
-//     vendasCarregadas.forEach(prepararVenda);
-
-//     renderizarVendas(vendasCarregadas);
-
-// }
 
 function prepararVenda(venda){
 
@@ -122,62 +86,6 @@ function prepararVenda(venda){
 
 }
 
-// function renderizarVendas(vendas){
-
-//     if (vendas.length === 0) {
-//         container.innerHTML = '<div class="w-[100%] h-[100px] flex text-center justify-center items-center text-slate-500">Nenhuma venda encontrada</div>';
-//         return;
-//     }
-
-//     const grupos = {};
-
-//     vendas.forEach(venda => {
-//         (grupos[venda._dataLonga] = grupos[venda._dataLonga] || []).push(venda);
-//     });
-
-//     let html = '';
-
-//     Object.entries(grupos).forEach(([data, lista]) => {
-
-//         html += `
-//             <div class="mb-6">
-
-//                 <h2 class="w-full h-10 ${thema.tailwind} rounded-xl p-2 ${thema.text} text-sm font-bold text-slate-500 mb-3 text-center">
-//                     ${data}
-//                 </h2>
-//         `;
-
-//         lista.forEach(venda => {
-
-//             html += `
-//                 <button class="w-full bg-white rounded-2xl shadow p-4 mb-2 text-left venda-card" data-id="${venda.id}">
-
-//                     <div class="flex justify-between">
-//                         <span class="font-bold">#${String(venda.pedido).padStart(4, '0')}</span>
-//                         <span>${new Date(venda.data).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
-//                     </div>
-
-//                     <div class="mt-2 font-medium">
-//                         ${venda.cliente || 'Não identificado'}
-//                     </div>
-
-//                     <div class="flex justify-between text-sm text-slate-500 mt-2">
-//                         <span>${venda._forma} • ${venda._json.pedido.quantidadeItens} item(s)</span>
-//                         <span>${Number(venda.total).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
-//                     </div>
-
-//                 </button>
-//             `;
-
-//         });
-
-//         html += '</div>';
-
-//     });
-
-//     container.innerHTML = html;
-
-// }
 function renderizarVendas(vendas){
 
     if (vendas.length === 0) {

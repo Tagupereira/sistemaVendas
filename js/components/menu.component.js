@@ -81,7 +81,7 @@ export const menu = {
         const divMenu = document.getElementById("menu");
         
         const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
-        const isAdmin = usuario.tipo === 'admin';
+        const isAdmin = usuario.tipo === 'administrador';
 
         // const botoes = pages.map(item => `
         //     <div id="${item.idPage}" data-page="${item.dataPage}" class="p-3 flex items-center cursor-pointer">
